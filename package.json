@@ -1,0 +1,13 @@
+{
+  "name": "expense-budget-tracker",
+  "version": "1.0.0",
+  "description": "Multi-user expense & budget tracker (Express + SQLite + JWT)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.3.0",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}

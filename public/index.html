@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledgerly – Expense & Budget Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#13283b;--muted:#5f6f7d;--bg:#eef2f5;--card:#fff;--line:#dbe3ea;--in:#1b8a6b;--out:#cf4a5a;--warn:#d99a00;--accent:#13283b}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+h1,h2,h3,.big{font-family:'Bricolage Grotesque',Inter,sans-serif;margin:0}
+button,input,select{font:inherit}
+:focus-visible{outline:2px solid var(--in);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.grid{display:grid;gap:14px}
+.stats{grid-template-columns:repeat(3,1fr)}
+.cols{grid-template-columns:1fr 1fr;align-items:start}
+@media(max-width:720px){.stats,.cols{grid-template-columns:1fr}}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:6px;background:#fff}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:10px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.link{background:none;border:0;color:var(--muted);cursor:pointer;padding:2px 6px}
+.link:hover{color:var(--ink);text-decoration:underline}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.big{font-size:28px;font-weight:700}
+.in{color:var(--in)}.out{color:var(--out)}
+.tx{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.tx:last-child{border:0}.tx small{color:var(--muted)}
+.bar{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%;background:var(--in)}
+.bar i.warn{background:var(--warn)}.bar i.over{background:var(--out)}
+.err{color:var(--out);min-height:20px;font-size:14px}
+.empty{color:var(--muted);padding:8px 0}
+#auth{max-width:380px;margin:9vh auto}
+.seg{display:flex;gap:6px;margin-bottom:12px}.seg .btn{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section id="auth" class="card" hidden>
+  <h1>Ledgerly</h1>
+  <p style="color:var(--muted)">Track what comes in, what goes out, and what you planned to spend.</p>
+  <form id="authForm">
+    <label id="nameWrap" hidden>Name<input id="name" autocomplete="name"></label>
+    <label>Email<input id="email" type="email" required autocomplete="email"></label>
+    <label>Password<input id="password" type="password" required minlength="6" autocomplete="current-password"></label>
+    <div class="err" id="authErr" role="alert"></div>
+    <button class="btn" style="width:100%" id="authBtn">Log in</button>
+  </form>
+  <p style="text-align:center"><button class="link" id="authSwitch">New here? Create an account</button></p>
+</section>
+
+<main id="app" hidden>
+  <div class="top">
+    <h1>Hi, <span id="who"></span></h1>
+    <div class="row" style="flex:0 0 auto;align-items:center">
+      <input id="month" type="month" aria-label="Month">
+      <button class="btn ghost" id="logout">Log out</button>
+    </div>
+  </div>
+
+  <div class="grid stats">
+    <div class="card"><div>Income</div><div class="big in" id="sIn"></div></div>
+    <div class="card"><div>Expenses</div><div class="big out" id="sOut"></div></div>
+    <div class="card"><div>Balance</div><div class="big" id="sBal"></div></div>
+  </div>
+
+  <div class="grid cols" style="margin-top:14px">
+    <div class="card">
+      <h3 id="formTitle">Add a transaction</h3>
+      <form id="txForm" style="margin-top:12px">
+        <div class="seg">
+          <button type="button" class="btn" data-type="expense">Expense</button>
+          <button type="button" class="btn ghost" data-type="income">Income</button>
+        </div>
+        <div class="row">
+          <label>Amount<input id="amount" type="number" step="0.01" min="0.01" required></label>
+          <label>Date<input id="date" type="date" required></label>
+        </div>
+        <label>Category<input id="category" list="cats" placeholder="e.g. Groceries" required></label>
+        <datalist id="cats"></datalist>
+        <label>Note (optional)<input id="note"></label>
+        <div class="err" id="txErr" role="alert"></div>
+        <div class="row">
+          <button class="btn" id="txSave">Add transaction</button>
+          <button type="button" class="btn ghost" id="txCancel" hidden>Cancel edit</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Budgets this month</h3>
+      <div id="budgets" style="margin:10px 0"></div>
+      <form id="bForm" class="row" style="align-items:end">
+        <label style="margin:0">Category<input id="bCat" list="cats" required></label>
+        <label style="margin:0">Limit<input id="bLimit" type="number" min="1" step="0.01" required></label>
+        <button class="btn" style="flex:0 0 auto">Set limit</button>
+      </form>
+      <div class="err" id="bErr" role="alert"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <h3>Transactions</h3>
+    <div id="list"></div>
+  </div>
+</main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const money = (n) => '$' + Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let token = localStorage.getItem('token'), mode = 'login', txType = 'expense', editId = null, txCache = [];
+
+async function api(path, method = 'GET', body) {
+  const res = await fetch('/api' + path, {
+    method, headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
+    body: body && JSON.stringify(body)
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && token) { logout(); }
+  if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+  return data;
+}
+
+// ---- auth ----
+function setMode(m) {
+  mode = m;
+  $('nameWrap').hidden = m === 'login';
+  $('authBtn').textContent = m === 'login' ? 'Log in' : 'Create account';
+  $('authSwitch').textContent = m === 'login' ? 'New here? Create an account' : 'Have an account? Log in';
+  $('authErr').textContent = '';
+}
+$('authSwitch').onclick = () => setMode(mode === 'login' ? 'register' : 'login');
+$('authForm').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const data = await api('/auth/' + mode, 'POST', { name: $('name').value, email: $('email').value, password: $('password').value });
+    token = data.token; localStorage.setItem('token', token); localStorage.setItem('name', data.user.name);
+    start();
+  } catch (err) { $('authErr').textContent = err.message; }
+};
+function logout() { token = null; localStorage.clear(); start(); }
+$('logout').onclick = logout;
+
+// ---- dashboard ----
+async function load() {
+  const m = $('month').value;
+  const [sum, txs] = await Promise.all([api('/summary?month=' + m), api('/transactions?month=' + m)]);
+  txCache = txs;
+  $('sIn').textContent = money(sum.income); $('sOut').textContent = money(sum.expense);
+  $('sBal').textContent = money(sum.balance); $('sBal').className = 'big ' + (sum.balance < 0 ? 'out' : 'in');
+  $('cats').innerHTML = [...new Set(sum.categories.map((c) => c.category))].map((c) => `<option value="${esc(c)}">`).join('');
+
+  $('budgets').innerHTML = sum.categories.length ? sum.categories.map((c) => {
+    const pct = c.limit_amount ? Math.min(100, (c.spent / c.limit_amount) * 100) : 0;
+    const cls = c.spent > c.limit_amount ? 'over' : pct >= 80 ? 'warn' : '';
+    return `<div style="margin-bottom:12px"><div class="tx" style="border:0;padding:0"><b>${esc(c.category)}</b>
+      <span>${money(c.spent)}${c.limit_amount ? ' of ' + money(c.limit_amount) : ' · no limit'}
+      ${c.budget_id ? `<button class="link" data-delb="${c.budget_id}" aria-label="Remove budget">✕</button>` : ''}</span></div>
+      ${c.limit_amount ? `<div class="bar"><i class="${cls}" style="width:${pct}%"></i></div>
+      <small class="${cls === 'over' ? 'out' : ''}">${cls === 'over' ? 'Over by ' + money(c.spent - c.limit_amount) : money(c.limit_amount - c.spent) + ' left'}</small>` : ''}</div>`;
+  }).join('') : '<div class="empty">No spending or budgets yet. Set a limit below to start.</div>';
+
+  $('list').innerHTML = txs.length ? txs.map((t) => `<div class="tx">
+    <div><b>${esc(t.category)}</b> <small>${t.date}${t.note ? ' · ' + esc(t.note) : ''}</small></div>
+    <div><span class="${t.type === 'income' ? 'in' : 'out'}">${t.type === 'income' ? '+' : '−'}${money(t.amount)}</span>
+    <button class="link" data-edit="${t.id}">Edit</button><button class="link" data-del="${t.id}">Delete</button></div></div>`).join('')
+    : '<div class="empty">Nothing logged this month. Add your first transaction.</div>';
+}
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+document.querySelectorAll('[data-type]').forEach((b) => b.onclick = () => setType(b.dataset.type));
+function setType(t) {
+  txType = t;
+  document.querySelectorAll('[data-type]').forEach((b) => b.classList.toggle('ghost', b.dataset.type !== t));
+}
+function resetForm() {
+  editId = null; $('txForm').reset(); $('date').value = new Date().toISOString().slice(0, 10);
+  $('formTitle').textContent = 'Add a transaction'; $('txSave').textContent = 'Add transaction';
+  $('txCancel').hidden = true; setType('expense');
+}
+$('txCancel').onclick = resetForm;
+
+$('txForm').onsubmit = async (e) => {
+  e.preventDefault(); $('txErr').textContent = '';
+  const body = { type: txType, amount: $('amount').value, date: $('date').value, category: $('category').value, note: $('note').value };
+  try {
+    editId ? await api('/transactions/' + editId, 'PUT', body) : await api('/transactions', 'POST', body);
+    $('month').value = body.date.slice(0, 7); resetForm(); load();
+  } catch (err) { $('txErr').textContent = err.message; }
+};
+$('bForm').onsubmit = async (e) => {
+  e.preventDefault(); $('bErr').textContent = '';
+  try {
+    await api('/budgets', 'PUT', { month: $('month').value, category: $('bCat').value, limit_amount: $('bLimit').value });
+    $('bForm').reset(); load();
+  } catch (err) { $('bErr').textContent = err.message; }
+};
+document.addEventListener('click', async (e) => {
+  const d = e.target.dataset;
+  if (d.del && confirm('Delete this transaction?')) { await api('/transactions/' + d.del, 'DELETE'); load(); }
+  if (d.delb) { await api('/budgets/' + d.delb, 'DELETE'); load(); }
+  if (d.edit) {
+    const t = txCache.find((x) => x.id == d.edit); editId = t.id; setType(t.type);
+    $('amount').value = t.amount; $('date').value = t.date; $('category').value = t.category; $('note').value = t.note;
+    $('formTitle').textContent = 'Edit transaction'; $('txSave').textContent = 'Save changes'; $('txCancel').hidden = false;
+    $('txForm').scrollIntoView({ behavior: 'smooth' });
+  }
+});
+$('month').onchange = load;
+
+function start() {
+  $('auth').hidden = !!token; $('app').hidden = !token;
+  if (!token) return setMode('login');
+  $('who').textContent = localStorage.getItem('name') || '';
+  $('month').value = new Date().toISOString().slice(0, 7);
+  resetForm(); load();
+}
+start();
+</script>
+</body>
+</html>
